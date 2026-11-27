@@ -10,6 +10,19 @@ With `auto_fallback` on, dpi tries strategies in order (`split → direct → tl
 
 It's a single `.exe` built from the Go standard library only, with no drivers and no admin rights needed.
 
+## Download (end users)
+
+Get the latest zip from [Releases](https://github.com/ninhbuise/dpi-steaam/releases/latest) and follow the [user guide](docs/USER_GUIDE.md).
+
+## Release
+
+Push a version tag. [.github/workflows/release.yml](.github/workflows/release.yml) tests, builds `windows-amd64` and `windows-arm64`, and publishes the release:
+
+```powershell
+git tag 1.0.1
+git push origin 1.0.1
+```
+
 ## Build
 
 ```powershell

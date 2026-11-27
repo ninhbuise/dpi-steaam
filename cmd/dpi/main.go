@@ -25,6 +25,9 @@ import (
 	"dpi/internal/sysproxy"
 )
 
+// version is set at build time: -ldflags "-X main.version=1.0.0".
+var version = "dev"
+
 func main() {
 	cfgPath := flag.String("config", "", "config file (default: config.json next to dpi.exe, else in the current folder)")
 	sys := flag.Bool("sysproxy", false, "set the Windows system proxy while running (restored on exit)")
@@ -36,7 +39,13 @@ func main() {
 	install := flag.Bool("install", false, "start dpi silently at Windows logon (with -sysproxy) and start it now")
 	uninstall := flag.Bool("uninstall", false, "remove the logon autostart, stop the background dpi and turn the system proxy off")
 	status := flag.Bool("status", false, "show whether autostart is installed and running")
+	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
+
+	if *showVersion {
+		fmt.Println("dpi-steam", version)
+		return
+	}
 
 	level := slog.LevelInfo
 	if *verbose {
@@ -133,13 +142,14 @@ func main() {
 		return
 	}
 
+	log.Info("dpi-steam starting", "version", version)
 	srv := proxy.New(cfg, res, router.New(cfg), opts, log)
 	var listeners []net.Listener
 
 	if cfg.HTTPListen != "" {
 		ln, err := net.Listen("tcp", cfg.HTTPListen)
 		if err != nil {
-			fatal(log, "listen http", err)
+			fatal(log, "listen http (is dpi already running in the background? check with -status)", err)
 		}
 		listeners = append(listeners, ln)
 		go func() {
@@ -181,6 +191,8 @@ func main() {
 				log.Info("system proxy restored")
 			}
 		}()
+	} else {
+		log.Info("Windows proxy NOT changed: point apps at the addresses above, or use -sysproxy / -install")
 	}
 
 	<-ctx.Done()

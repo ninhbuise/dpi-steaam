@@ -1,0 +1,64 @@
+name: release
+
+# Push a version tag (e.g. 1.0.0 or v1.0.0) to build the Windows exe and
+# publish a GitHub Release with the zip, the bare exe and checksums.
+on:
+  push:
+    tags:
+      - "[0-9]+.[0-9]+.[0-9]+*"
+      - "v[0-9]+.[0-9]+.[0-9]+*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      - name: Test
+        run: |
+          go vet ./...
+          go test ./...
+
+      - name: Build and package
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          mkdir -p dist
+          for ARCH in amd64 arm64; do
+            NAME="dpi-steam-${VERSION}-windows-${ARCH}"
+            OUT="dist/${NAME}"
+            mkdir -p "${OUT}"
+            GOOS=windows GOARCH="${ARCH}" CGO_ENABLED=0 \
+              go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o "${OUT}/dpi.exe" ./cmd/dpi
+            cp packaging/*.bat config.example.json "${OUT}/"
+            cp docs/USER_GUIDE.md "${OUT}/USER_GUIDE.md"
+            cp "${OUT}/dpi.exe" "dist/${NAME}.exe"
+            (cd dist && 7z a -tzip "${NAME}.zip" "${NAME}" > /dev/null)
+          done
+          (cd dist && sha256sum *.zip *.exe > SHA256SUMS.txt)
+          ls -la dist
+
+      - name: Release notes
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          sed "s/{{VERSION}}/${VERSION}/g" docs/RELEASE_NOTES.md > dist/notes.md
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: dpi-steam ${{ github.ref_name }}
+          body_path: dist/notes.md
+          files: |
+            dist/*.zip
+            dist/*.exe
+            dist/SHA256SUMS.txt
