@@ -1,0 +1,44 @@
+{
+  "http_listen": "127.0.0.1:8881",
+  "socks_listen": "127.0.0.1:8882",
+
+  "doh": [
+    "https://1.1.1.1/dns-query",
+    "https://8.8.8.8/resolve"
+  ],
+  "system_dns_fallback": true,
+
+  "upstream": "",
+
+  "default_strategy": "direct",
+  "auto_fallback": true,
+
+  "split": {
+    "delay_ms": 5,
+    "first_byte": true,
+    "sni_mixcase": false
+  },
+
+  "rules": [
+    {
+      "name": "steam",
+      "strategy": "split",
+      "domains": [
+        "steampowered.com",
+        "steamcommunity.com",
+        "steamstatic.com",
+        "steamcontent.com",
+        "steamserver.net",
+        "steamusercontent.com",
+        "steamgames.com",
+        "steam-chat.com",
+        "steamchina.com",
+        "valvesoftware.com",
+        "steamcdn-a.akamaihd.net",
+        "steamuserimages-a.akamaihd.net",
+        "steamcommunity-a.akamaihd.net",
+        "steamstore-a.akamaihd.net"
+      ]
+    }
+  ]
+}
